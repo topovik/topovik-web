@@ -4,7 +4,11 @@ import { Suspense } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ArticleBody } from "@/components/article-body";
 import { ArticleNav } from "@/components/article-nav";
-import { ArticleSkeleton } from "@/components/loading-skeleton";
+import {
+  ArticleBodySkeleton,
+  ArticleExtrasSkeleton,
+  RecommendedSkeleton,
+} from "@/components/loading-skeleton";
 import { NewsletterLink } from "@/components/newsletter-link";
 import { RecommendedCarousel } from "@/components/recommended-carousel";
 import { TrackArticleView } from "@/components/track-article-view";
@@ -103,28 +107,6 @@ export default async function ArticlePage({ params }: Props) {
   // Existence check before Suspense — real HTTP 404 (streaming guide).
   const { category, slug } = await params;
   const article = await resolveOrRedirect(category, slug);
-  return (
-    <Suspense fallback={<ArticleSkeleton />}>
-      <ArticleContent article={article} />
-    </Suspense>
-  );
-}
-
-async function ArticleContent({ article }: { article: Article }) {
-  const [comments, adjacent, recommended] = await Promise.all([
-    getApprovedComments(article.documentId).catch(() => []),
-    getAdjacentArticles({
-      documentId: article.documentId,
-      publishedAt: article.publishedAt,
-      categorySlug: article.category?.slug,
-    }).catch(() => ({ prev: null, next: null })),
-    getRecommendedArticles({
-      documentId: article.documentId,
-      categorySlug: article.category?.slug,
-      tagSlugs: (article.tags || []).map((t) => t.slug),
-      limit: 16,
-    }).catch(() => []),
-  ]);
   const cover = mediaUrl(article.cover?.url);
   const blur = coverBlur(article.cover);
   const breadcrumbs = [
@@ -140,6 +122,9 @@ async function ArticleContent({ article }: { article: Article }) {
     { name: article.title, path: articleCanonicalPath(article) },
   ];
 
+  // Header + cover stream immediately (article already resolved). Body and
+  // secondary blocks have their own Suspense so skeleton→content doesn't
+  // swap the whole viewport (mobile CLS ~0.23 in GSC).
   return (
     <main>
       <TrackArticleView articleId={article.id} />
@@ -196,7 +181,9 @@ async function ArticleContent({ article }: { article: Article }) {
             ) : null}
 
             <div className="mx-auto mt-8 w-full min-w-0 max-w-3xl">
-              <ArticleBody content={article.content || ""} />
+              <Suspense fallback={<ArticleBodySkeleton />}>
+                <ArticleBody content={article.content || ""} />
+              </Suspense>
 
               {article.tags?.length ? (
                 <ul className="mt-10 flex flex-wrap gap-2">
@@ -213,30 +200,9 @@ async function ArticleContent({ article }: { article: Article }) {
                 </ul>
               ) : null}
 
-              <ArticleNav prev={adjacent.prev} next={adjacent.next} />
-
-              <section className="mt-14 border-t-2 border-ink pt-8">
-                <h2 className="font-display text-3xl uppercase tracking-tight text-ink">
-                  Комментарии ({comments.length})
-                </h2>
-                <ul className="mt-6 divide-y divide-ink/15 border-t border-ink/15">
-                  {comments.map((c) => (
-                    <li key={c.documentId} className="py-5">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">
-                        {c.authorName}
-                      </p>
-                      <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted">
-                        {c.content}
-                      </p>
-                    </li>
-                  ))}
-                  {!comments.length ? (
-                    <li className="py-5 text-sm uppercase tracking-[0.12em] text-muted">
-                      Пока нет комментариев.
-                    </li>
-                  ) : null}
-                </ul>
-              </section>
+              <Suspense fallback={<ArticleExtrasSkeleton />}>
+                <ArticleExtras article={article} />
+              </Suspense>
             </div>
           </article>
 
@@ -257,11 +223,66 @@ async function ArticleContent({ article }: { article: Article }) {
         </div>
       </div>
 
-      {recommended.length ? (
-        <div className="border-t-2 border-ink bg-paper-2">
-          <RecommendedCarousel articles={recommended} />
-        </div>
-      ) : null}
+      <Suspense fallback={<RecommendedSkeleton />}>
+        <ArticleRecommended article={article} />
+      </Suspense>
     </main>
+  );
+}
+
+async function ArticleExtras({ article }: { article: Article }) {
+  const [comments, adjacent] = await Promise.all([
+    getApprovedComments(article.documentId).catch(() => []),
+    getAdjacentArticles({
+      documentId: article.documentId,
+      publishedAt: article.publishedAt,
+      categorySlug: article.category?.slug,
+    }).catch(() => ({ prev: null, next: null })),
+  ]);
+
+  return (
+    <>
+      <ArticleNav prev={adjacent.prev} next={adjacent.next} />
+
+      <section className="mt-14 border-t-2 border-ink pt-8">
+        <h2 className="font-display text-3xl uppercase tracking-tight text-ink">
+          Комментарии ({comments.length})
+        </h2>
+        <ul className="mt-6 divide-y divide-ink/15 border-t border-ink/15">
+          {comments.map((c) => (
+            <li key={c.documentId} className="py-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">
+                {c.authorName}
+              </p>
+              <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted">
+                {c.content}
+              </p>
+            </li>
+          ))}
+          {!comments.length ? (
+            <li className="py-5 text-sm uppercase tracking-[0.12em] text-muted">
+              Пока нет комментариев.
+            </li>
+          ) : null}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+async function ArticleRecommended({ article }: { article: Article }) {
+  const recommended = await getRecommendedArticles({
+    documentId: article.documentId,
+    categorySlug: article.category?.slug,
+    tagSlugs: (article.tags || []).map((t) => t.slug),
+    limit: 16,
+  }).catch(() => []);
+
+  if (!recommended.length) return null;
+
+  return (
+    <div className="border-t-2 border-ink bg-paper-2">
+      <RecommendedCarousel articles={recommended} />
+    </div>
   );
 }

@@ -62,7 +62,16 @@ export default async function CategoryPaged({ params }: Props) {
   if (!list.data.length || page > list.meta.pagination.pageCount) notFound();
 
   return (
-    <Suspense fallback={<ListingSkeleton description />}>
+    <Suspense
+      fallback={
+        <ListingSkeleton
+          title={category.name}
+          eyebrow="Рубрика"
+          description
+          descriptionText={category.description}
+        />
+      }
+    >
       <CategoryPagedContent
         category={category}
         slug={slug}

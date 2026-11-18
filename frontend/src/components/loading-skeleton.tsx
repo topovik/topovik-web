@@ -34,7 +34,94 @@ function Ghost({
   );
 }
 
-export function ArticleSkeleton() {
+const BODY_PLACEHOLDER_PARAS = [
+  "Текст абзаца статьи занимает место, пока загружается контент из CMS, чтобы вёрстка не прыгала.",
+  "Второй абзац чуть короче и тоже держит высоту блока.",
+  "Ещё один абзац для устойчивого скелета страницы статьи на время подгрузки.",
+  "Четвёртый абзац добивает типичную длину вводной части материала.",
+];
+
+/** Body-only pulse while ArticleBody resolves upload dimensions. */
+export function ArticleBodySkeleton() {
+  return (
+    <div className="article-body" aria-busy="true" aria-hidden>
+      {BODY_PLACEHOLDER_PARAS.map((line) => (
+        <Ghost key={line} as="p">
+          {line}
+        </Ghost>
+      ))}
+    </div>
+  );
+}
+
+/** Prev/next nav + comments while secondary Strapi calls finish. */
+export function ArticleExtrasSkeleton() {
+  return (
+    <div aria-busy="true" aria-hidden>
+      <div className="mt-10 grid gap-3 sm:grid-cols-2">
+        <div className="flex min-h-28 overflow-hidden border-2 border-ink/15 bg-ink/5" />
+        <div className="flex min-h-28 overflow-hidden border-2 border-ink/15 bg-ink/5" />
+      </div>
+      <section className="mt-14 border-t-2 border-ink/15 pt-8">
+        <Ghost
+          as="div"
+          fit
+          className="font-display text-3xl uppercase tracking-tight"
+        >
+          Комментарии (0)
+        </Ghost>
+        <div className="mt-6 border-t border-ink/15 py-5">
+          <Ghost className="text-sm uppercase tracking-[0.12em]">
+            Пока нет комментариев.
+          </Ghost>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/** Mirrors RecommendedCarousel / CarouselFrame rhythm (CLS). */
+export function RecommendedSkeleton() {
+  return (
+    <div className="border-t-2 border-ink bg-paper-2" aria-busy="true" aria-hidden>
+      <section className="mx-auto max-w-site px-4 py-10 sm:px-6 sm:py-14">
+        <Ghost
+          fit
+          pulse="bg-accent/30"
+          className="text-[11px] font-semibold uppercase tracking-[0.2em]"
+        >
+          Ещё по теме
+        </Ghost>
+        <Ghost
+          as="div"
+          className="mt-2 font-display text-4xl uppercase leading-[0.9] tracking-tight sm:text-5xl lg:text-6xl"
+        >
+          Рекомендуем
+        </Ghost>
+        <div className="mt-8 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div
+              key={i}
+              className="min-h-52 animate-pulse border-2 border-ink/15 bg-ink/5 sm:min-h-64"
+            />
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export function ArticleSkeleton({
+  title = "Заголовок статьи в две строки для скелета загрузки",
+  category = "Подборка",
+  breadcrumb = "Главная / Категория",
+  meta = "1 января · 12 мин",
+}: {
+  title?: string;
+  category?: string;
+  breadcrumb?: string;
+  meta?: string;
+} = {}) {
   return (
     <main
       className="mx-auto min-h-[140dvh] max-w-site px-4 py-8 sm:px-6 sm:py-12"
@@ -48,7 +135,7 @@ export function ArticleSkeleton() {
             fit
             className="mb-5 text-[11px] uppercase tracking-[0.14em]"
           >
-            Главная / Категория
+            {breadcrumb}
           </Ghost>
 
           <Ghost
@@ -56,7 +143,7 @@ export function ArticleSkeleton() {
             pulse="bg-accent/30"
             className="text-[11px] font-semibold uppercase tracking-[0.2em]"
           >
-            Подборка
+            {category}
           </Ghost>
 
           {/* div, not h1 — same display classes as the live article title */}
@@ -64,60 +151,26 @@ export function ArticleSkeleton() {
             as="div"
             className="mt-3 max-w-4xl font-display text-4xl uppercase leading-[0.95] tracking-tight sm:text-6xl"
           >
-            Заголовок статьи в две строки для скелета загрузки
+            {title}
           </Ghost>
 
           <Ghost
             fit
             className="mt-5 text-[11px] uppercase tracking-[0.14em]"
           >
-            1 января 2026 · 12 тыс. просмотров
+            {meta}
           </Ghost>
 
           <div className="mt-8 aspect-video w-full animate-pulse border-2 border-ink/10 bg-ink/5" />
 
           <div className="mx-auto mt-8 w-full min-w-0 max-w-3xl">
-            <div className="article-body">
-              {[
-                "Текст абзаца статьи занимает место, пока загружается контент из CMS, чтобы вёрстка не прыгала.",
-                "Второй абзац чуть короче и тоже держит высоту блока.",
-                "Ещё один абзац для устойчивого скелета страницы статьи на время подгрузки.",
-                "Четвёртый абзац добивает типичную длину вводной части материала.",
-              ].map((line) => (
-                <Ghost key={line} as="p">
-                  {line}
-                </Ghost>
-              ))}
-            </div>
-
-            <section className="mt-14 border-t-2 border-ink/15 pt-8">
-              <Ghost
-                as="div"
-                fit
-                className="font-display text-3xl uppercase tracking-tight"
-              >
-                Комментарии (0)
-              </Ghost>
-              <ul className="mt-6 divide-y divide-ink/15 border-t border-ink/15">
-                {["Алексей", "Мария", "Иван"].map((name) => (
-                  <li key={name} className="space-y-2 py-5">
-                    <Ghost
-                      fit
-                      className="text-[11px] font-semibold uppercase tracking-[0.14em]"
-                    >
-                      {name}
-                    </Ghost>
-                    <Ghost className="text-sm leading-relaxed">
-                      Короткий комментарий-заглушка под высоту строки.
-                    </Ghost>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <ArticleBodySkeleton />
+            <ArticleExtrasSkeleton />
           </div>
         </div>
 
-        <aside className="hidden space-y-4 lg:block lg:pt-20">
+        {/* Match live aside: visible on mobile too (was hidden → CLS). */}
+        <aside className="space-y-4 lg:pt-20">
           <div className="border-2 border-ink/20 bg-ink/5 p-5">
             <Ghost
               fit
@@ -198,13 +251,16 @@ const FILTER_LABELS = [
   "Юмор",
 ];
 
-/** Approx. real CMS category description («Кино») — invisible text sizes the pulse. */
-const CATEGORY_DESCRIPTION_PARAS = [
-  "Киноиндустрия не стоит на месте и ежедневно радует поклонников выходом сотен новых картин со знаменитыми актерами. И каждый из нас хотел бы лицезреть лучшие фильмы новинки первым, когда еще кинолента только начинает появляться в прокате. Но с развитием интернета информация о появлении очередного кинохита распространяется настолько быстро, что сам фильм в пиратском качестве с уже готовыми рецензиями иногда можно увидеть еще и раньше, чем в кинотеатрах.",
-  "В сети легко можно найти факт о любом фильме или актере, однако вечером, находясь в поисках «чего бы посмотреть вечером» можно потеряться в огромном количестве информации. По-прежнему тяжело найти достойные рейтинги и списки, где указаны лучшие фильмы новинки, комедии, ужастики и т.п.",
-  "Развлекательный портал Topovik.com готовит и предлагает пользователям тематические подборки фильмов на все случаи жизни: от скучного субботнего вечера до коллективного веселого просмотра с друзьями. На ресурсе освещаются интересные факты из жизни любимых актеров, составляются списки лучших фильмов и новинок 2020 года, делаются обзоры сериалов и мультфильмов и т.п.",
-  "С помощью ресурса можно не только без проблем выбрать себе подходящий фильм или сериал для просмотра, но и узнать что-то новое. Каждый день на портале появляются новые материалы, посвященные кино, которые помогут весело и с пользой провести время.",
-];
+function descriptionParas(text?: string) {
+  if (!text?.trim()) return [];
+  return text
+    .replace(/<[^>]+>/g, " ")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .split(/\n{2,}/)
+    .map((p) => p.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+}
 
 export function ListingSkeleton({
   cards = 9,
@@ -212,6 +268,7 @@ export function ListingSkeleton({
   title = "Название рубрики",
   filters = true,
   description = false,
+  descriptionText,
 }: {
   cards?: number;
   eyebrow?: string;
@@ -219,7 +276,12 @@ export function ListingSkeleton({
   filters?: boolean;
   /** Reserve space for category markdown / listing lede under the title. */
   description?: boolean;
+  /** Real CMS description (markdown/plain) — preferred over generic cinema blurbs. */
+  descriptionText?: string | null;
 }) {
+  const paras = descriptionParas(descriptionText || undefined);
+  const showDescription = Boolean(description || paras.length);
+
   return (
     <main
       className="mx-auto min-h-[140dvh] max-w-site px-4 py-10 sm:px-6 sm:py-14"
@@ -242,9 +304,15 @@ export function ListingSkeleton({
           >
             {title}
           </Ghost>
-          {description ? (
+          {showDescription ? (
             <div className="article-body article-body--lede mt-4 max-w-2xl">
-              {CATEGORY_DESCRIPTION_PARAS.map((para) => (
+              {(paras.length
+                ? paras
+                : [
+                    "Описание рубрики занимает место под заголовком, пока подгружается лента материалов.",
+                    "Второй абзац держит типичную высоту lede, чтобы карточки не прыгали вверх.",
+                  ]
+              ).map((para) => (
                 <Ghost key={para.slice(0, 48)} as="p">
                   {para}
                 </Ghost>

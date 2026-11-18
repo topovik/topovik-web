@@ -11,6 +11,7 @@
 - Put popular «Юмор» in the header nav; remaining categories can live in the footer
 - Prefer current Next.js docs over ad-hoc image/cache workarounds; Redis custom cache was tried and abandoned for Cache Components; keep partialPrefetching on; do not use `connection()` or `instant = false` to force HTTP status
 - Prioritize homepage TTFB and HTML payload before GTM/analytics work; keep GTM deferred once delayed
+- Syndicate selected fresh non-adult articles to VK/X with a hook, cover image, and clean site URL; do not auto-post the full archive
 
 ## Learned Workspace Facts
 
@@ -22,7 +23,7 @@
 - `publishedAt` is the real publish date and must not be bulk-shifted; feeds sort by it; soft refresh (lead/SEO/cover) only bumps `updatedAt` — raise `publishedAt` only to intentionally promote to the homepage; mass Strapi saves around 1–9 Nov 2026 polluted `updatedAt` for many articles
 - On articles, prefer showing a meaningful update/freshness date over a raw create date when available; JSON-LD dateModified should stay coherent with that
 - Site chrome: accent from the logo play mark (not red); `--max-width-site` ~90rem; article body max-width 1280px centered under a full-width cover
-- SEO stack matters: JSON-LD, Open Graph, sitemap (including category pagination), Search Console / Core Web Vitals checks after content or layout changes
+- SEO stack matters: JSON-LD, Open Graph, sitemap (including category pagination), Search Console / Core Web Vitals; prefer clean article URLs (no trailing slash or `%20`) for links, IndexNow, and social posts
 - Cover and card images must be subject-accurate; in-body images need adequate source resolution (avoid ~200px uploads stretched in the column); reading-time estimates should account for images in the article
 - Listing/card Strapi fetches must omit full article `content`; only article pages load the body
-- Related property: gvillage.by (countryside rental) is occasionally cross-linked from travel content
+- Related channels: gvillage.by (countryside rental, soft-promoted from travel); social VK `vk.com/topovik` and X `@TopovikCom` for selective article syndication

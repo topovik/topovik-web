@@ -47,7 +47,15 @@ export default async function TagPage({ params }: Props) {
   if (!tag) notFound();
 
   return (
-    <Suspense fallback={<ListingSkeleton filters={false} />}>
+    <Suspense
+      fallback={
+        <ListingSkeleton
+          title={tag.name}
+          eyebrow="Тег"
+          filters={false}
+        />
+      }
+    >
       <TagContent tag={tag} slug={slug} />
     </Suspense>
   );

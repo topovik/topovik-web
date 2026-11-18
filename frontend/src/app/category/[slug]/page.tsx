@@ -54,7 +54,16 @@ export default async function CategoryPage({ params }: Props) {
   if (!category) notFound();
 
   return (
-    <Suspense fallback={<ListingSkeleton description />}>
+    <Suspense
+      fallback={
+        <ListingSkeleton
+          title={category.name}
+          eyebrow="Рубрика"
+          description
+          descriptionText={category.description}
+        />
+      }
+    >
       <CategoryContent category={category} slug={slug} />
     </Suspense>
   );
