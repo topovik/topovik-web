@@ -3,6 +3,8 @@
 # Usage:
 #   bash /home/portgas/topovik/deploy/deploy.sh
 #   SKIP_SYNC=1 bash /home/portgas/topovik/deploy/deploy.sh
+#   ONLY=frontend bash /home/portgas/topovik/deploy/deploy.sh
+#   ONLY=cms bash /home/portgas/topovik/deploy/deploy.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -10,6 +12,14 @@ HOST="${DEPLOY_HOST:-vucadigital.by}"
 REMOTE_DIR="${REMOTE_DIR:-/var/www/topovik}"
 RSYNC_SSH=(ssh -o BatchMode=yes -o IdentitiesOnly=yes)
 SKIP_SYNC="${SKIP_SYNC:-0}"
+ONLY="${ONLY:-all}"
+case "$ONLY" in
+  all|frontend|cms) ;;
+  *)
+    echo "ERROR: ONLY must be all|frontend|cms (got: $ONLY)" >&2
+    exit 1
+    ;;
+esac
 
 export LANG=C.UTF-8
 export LC_ALL=C.UTF-8
@@ -83,7 +93,7 @@ rsync -a -e "${RSYNC_SSH[*]}" \
   "$ROOT/frontend/src/lib/strapi.ts" \
   "$HOST:$REMOTE_DIR/frontend/"
 
-echo "==> remote-up.sh"
-"${RSYNC_SSH[@]}" "$HOST" "chmod +x '$REMOTE_DIR/deploy/remote-up.sh' && bash '$REMOTE_DIR/deploy/remote-up.sh'"
+echo "==> remote-up.sh (ONLY=$ONLY)"
+"${RSYNC_SSH[@]}" "$HOST" "chmod +x '$REMOTE_DIR/deploy/remote-up.sh' && ONLY='$ONLY' bash '$REMOTE_DIR/deploy/remote-up.sh'"
 
-echo "==> deploy finished → $HOST"
+echo "==> deploy finished → $HOST (ONLY=$ONLY)"
