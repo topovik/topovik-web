@@ -9,6 +9,9 @@ import { mediaUrl } from "@/lib/media";
 
 const schema = {
   ...defaultSchema,
+  // Own CMS content — keep bare heading ids so TOC links like (#format) work.
+  // Default clobberPrefix ("user-content-") would break those anchors.
+  clobberPrefix: "",
   tagNames: [...(defaultSchema.tagNames || []), "iframe"],
   attributes: {
     ...defaultSchema.attributes,
@@ -17,6 +20,55 @@ const schema = {
     a: [...(defaultSchema.attributes?.a || []), "href", "title", "rel", "target"],
   },
 };
+
+/** Pandoc / markdown-it-attrs style: `## Title {#custom-id}` (not part of GFM). */
+const HEADING_ID_RE = /\s*\{#([A-Za-z][\w:-]*)\}\s*$/;
+
+type MdNode = {
+  type?: string;
+  value?: string;
+  children?: MdNode[];
+  data?: { hProperties?: Record<string, unknown> };
+};
+
+function stripTrailingHeadingId(nodes: MdNode[]): string | undefined {
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const node = nodes[i];
+    if (node.type === "text" && typeof node.value === "string") {
+      const match = node.value.match(HEADING_ID_RE);
+      if (!match) return undefined;
+      node.value = node.value.replace(HEADING_ID_RE, "");
+      if (!node.value) nodes.splice(i, 1);
+      return match[1];
+    }
+    if (node.children?.length) {
+      const id = stripTrailingHeadingId(node.children);
+      if (id) return id;
+    }
+  }
+  return undefined;
+}
+
+function walkMd(node: MdNode, visit: (n: MdNode) => void) {
+  visit(node);
+  if (node.children) {
+    for (const child of node.children) walkMd(child, visit);
+  }
+}
+
+/** Remark plugin: turn `## Heading {#id}` into heading with id, hide `{#id}` from text. */
+function remarkPandocHeadingId() {
+  return (tree: MdNode) => {
+    walkMd(tree, (node) => {
+      if (node.type !== "heading" || !node.children?.length) return;
+      const id = stripTrailingHeadingId(node.children);
+      if (!id) return;
+      const data = node.data || (node.data = {});
+      const props = data.hProperties || (data.hProperties = {});
+      props.id = id;
+    });
+  };
+}
 
 function rewriteUploads(markdown: string) {
   return markdown.replace(
@@ -126,7 +178,7 @@ export async function ArticleBody({
   return (
     <div className={className ? `article-body ${className}` : "article-body"}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkPandocHeadingId]}
         rehypePlugins={[rehypeRaw, [rehypeSanitize, schema]]}
         components={components}
       >
