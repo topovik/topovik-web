@@ -16,10 +16,13 @@ export function DeferredGoogleAnalytics({ gaId }: { gaId: string }) {
       if (cancelled || document.getElementById("ga-gtag")) return;
 
       window.dataLayer = window.dataLayer || [];
+      // Official gtag stub pushes `arguments` (Arguments object), not a rest Array.
+      // Array entries in dataLayer are ignored → no collect hits, empty GA forever.
       window.gtag =
         window.gtag ||
-        function gtag(...args: unknown[]) {
-          window.dataLayer!.push(args);
+        function gtag() {
+          // eslint-disable-next-line prefer-rest-params
+          window.dataLayer!.push(arguments);
         };
       window.gtag("consent", "default", {
         analytics_storage: "granted",
