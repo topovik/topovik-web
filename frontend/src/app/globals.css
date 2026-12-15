@@ -259,14 +259,68 @@ body {
   padding-top: 0;
 }
 
+/* Tailwind Preflight sets list-style: none — restore markers in article body. */
 .article-body ul,
 .article-body ol {
   margin: 0 0 1em;
-  padding-left: 1.25rem;
+  padding-left: 1.5rem;
+  list-style-position: outside;
+}
+
+.article-body ul {
+  list-style-type: disc;
+}
+
+.article-body ol {
+  list-style-type: decimal;
+}
+
+.article-body li {
+  display: list-item;
 }
 
 .article-body li + li {
   margin-top: 0.25em;
+}
+
+.article-body ul ul {
+  list-style-type: circle;
+  margin: 0.35em 0 0.35em;
+}
+
+.article-body ul ul ul {
+  list-style-type: square;
+}
+
+/* Tailwind Preflight zeros table borders/spacing — restore readable grids. */
+.article-body table {
+  width: 100%;
+  max-width: 100%;
+  margin: 1.25rem 0;
+  border-collapse: collapse;
+  font-size: 0.95em;
+  line-height: 1.45;
+}
+
+.article-body thead {
+  background: color-mix(in oklab, var(--sky) 70%, var(--paper));
+}
+
+.article-body th,
+.article-body td {
+  padding: 0.55rem 0.85rem;
+  border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent);
+  text-align: left;
+  vertical-align: top;
+}
+
+.article-body th {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.article-body tbody tr:nth-child(even) {
+  background: color-mix(in oklab, var(--paper-2) 80%, transparent);
 }
 
 .article-body iframe {

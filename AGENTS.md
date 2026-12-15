@@ -1,29 +1,29 @@
 ## Learned User Preferences
 
-- Prefers Russian, hands-on execution; asks to commit/push and redeploy when changes should go live
+- Prefers Russian, hands-on execution; asks to commit/push and redeploy when changes should go live; for frontend-only fixes do not rebuild CMS — use `ONLY=frontend bash deploy/deploy.sh`
 - No politics content on the magazine (exclude or avoid political topics)
-- Rewritten or generated articles must look human: covers and in-body images must match the subject; avoid obvious AI tells (e.g. stuffing the year 2026)
-- Loading skeletons must match real content height via invisible ghost text (titles, breadcrumbs, category descriptions) to prevent CLS jumps
+- Rewritten or generated evergreen must look human and answer the reader question with substance (not thin AI listicles): ~9–11.5k chars, opener → Содержание → H2/H3 → Коротко → FAQ, concrete tips/scenarios; **always** cross-link to related site articles (not optional); covers/in-body images must match the subject — for film/game (and similar) listicles put posters/screens of the **listed** titles in the body, not 1–2 generic stock shots; prefer more in-body images than a thin gallery; homepage feed covers should be portrait/HQ (~1200×1600) for the tall card aspect (not soft 16:9 stock cropped badly); avoid obvious AI tells (e.g. stuffing the year 2026); do not spoil film endings
+- Loading skeletons must match real content height via invisible ghost text (real titles, breadcrumbs, category CMS descriptions); stream article header/cover/body before Suspense and reserve height for secondary blocks (comments, recommended) so the page is not swapped in after those fetches
 - Avoid layout shift from scrollbar gutter changes on modals and route transitions
 - Soft-promote gvillage.by in travel pieces without sounding like ads; open external links in a new tab
 - Homepage «Все новое» shows 12 items sorted by `publishedAt` (not `updatedAt`); do not exclude carousel or «сейчас читают» articles from that list
 - Keep the partner-materials slot; «сейчас читают» should stay a compact vertical block with small thumbnails
 - Put popular «Юмор» in the header nav; remaining categories can live in the footer
 - Prefer current Next.js docs over ad-hoc image/cache workarounds; Redis custom cache was tried and abandoned for Cache Components; keep partialPrefetching on; do not use `connection()` or `instant = false` to force HTTP status
-- Prioritize homepage TTFB and HTML payload before GTM/analytics work; keep GTM deferred once delayed
-- Syndicate selected fresh non-adult articles to VK/X with a hook, cover image, and clean site URL; do not auto-post the full archive
+- Prioritize homepage TTFB and HTML payload before analytics work; GA4 loads via deferred gtag (no separate GTM container) — keep it deferred
+- Site revitalization priority: new strong evergreen batches over repeatedly soft-refreshing the same GSC impression-tail articles; syndicate selected fresh non-adult pieces to VK/X with a hook, cover, and clean site URL (do not auto-post the full archive); before soft-refresh or social posts, skip articles already refreshed or posted in the recent window (check `updatedAt` and prior VK/X); wait ~2–3 days for GSC before judging CTR or re-picking them
 
 ## Learned Workspace Facts
 
 - topovik.com is a magazine (cinema, tech, travel, humor) migrated from WordPress/PHP (`old/`) to Strapi 5 + Postgres CMS and Next.js 16 + Tailwind frontend; package manager is Bun
-- Preserve legacy SEO URLs: articles `/{categorySlug}/{slug}`, categories `/category/{slug}` (+ `/page/{n}`), tags `/tag/{slug}`; do not re-transliterate WordPress Latin slugs
-- Production host is `vucadigital.by`, app at `/var/www/topovik`; deploy with `bash deploy/deploy.sh` from repo root; SSH by key outside the sandbox
-- Frontend runs Next.js standalone with Cache Components; Strapi lives in `cms/`; uploads sync separately from code deploy
+- Preserve legacy SEO URLs: articles `/{categorySlug}/{slug}`, categories `/category/{slug}` (+ `/page/{n}`), tags `/tag/{slug}`; do not re-transliterate WordPress Latin slugs (business category slug is misspelled `bussiness`); short paths without `/category/` (and their `/page/n`) must 308 to the canonical `/category/…` forms
+- Production host is `vucadigital.by`, app at `/var/www/topovik`; deploy with `bash deploy/deploy.sh` from repo root (`ONLY=frontend|cms|all`, default all); SSH by key outside the sandbox
+- Frontend runs Next.js standalone with Cache Components; Strapi lives in `cms/`; uploads sync separately from code deploy; prod revalidate is `POST http://127.0.0.1:3010/api/revalidate` with `Authorization: Bearer REVALIDATE_SECRET` (docker frontend, not host `:3000`)
 - With Cache Components / partialPrefetching, `notFound()` after the stream starts yields soft-404 (HTTP 200 + noindex); call `notFound()` before Suspense and use `unstable_paramMatching: "blocking"` on dynamic routes for real 404
-- `publishedAt` is the real publish date and must not be bulk-shifted; feeds sort by it; soft refresh (lead/SEO/cover) only bumps `updatedAt` — raise `publishedAt` only to intentionally promote to the homepage; mass Strapi saves around 1–9 Nov 2026 polluted `updatedAt` for many articles
-- On articles, prefer showing a meaningful update/freshness date over a raw create date when available; JSON-LD dateModified should stay coherent with that
-- Site chrome: accent from the logo play mark (not red); `--max-width-site` ~90rem; article body max-width 1280px centered under a full-width cover
-- SEO stack matters: JSON-LD, Open Graph, sitemap (including category pagination), Search Console / Core Web Vitals; prefer clean article URLs (no trailing slash or `%20`) for links, IndexNow, and social posts
-- Cover and card images must be subject-accurate; in-body images need adequate source resolution (avoid ~200px uploads stretched in the column); reading-time estimates should account for images in the article
-- Listing/card Strapi fetches must omit full article `content`; only article pages load the body
-- Related channels: gvillage.by (countryside rental, soft-promoted from travel); social VK `vk.com/topovik` and X `@TopovikCom` for selective article syndication
+- `publishedAt` is the real publish date and must not be bulk-shifted; feeds sort by it; soft refresh (content+SEO/cover) only bumps `updatedAt` — raise `publishedAt` only to intentionally promote to the homepage; article schema has no separate `lead` field (opener lives in content); when patching SEO in Strapi always include content too (SEO-only PUT can revert to an old draft); mass Strapi saves around 1–9 Nov 2026 polluted `updatedAt` for many articles
+- Site chrome: accent from the logo play mark (not red); `--max-width-site` ~90rem; article body max-width 1280px centered under a full-width cover; Tailwind Preflight zeros list markers and table chrome — restore disc/decimal lists and bordered tables in `.article-body` (do not set `table { display: block }`)
+- SEO stack matters: JSON-LD, Open Graph, sitemap (including category pagination), Search Console / Core Web Vitals; prefer clean article URLs (no trailing slash or `%20`) for links, IndexNow, and social posts; on articles prefer a meaningful update/freshness date over a raw create date when available, and keep JSON-LD `dateModified` coherent with that
+- Cover and card images must be subject-accurate with adequate resolution (avoid ~200px uploads stretched in the column); in listicles (films, games, series, etc.) body images should be the actual posters/covers/screens of items discussed; reading-time estimates should account for images in the article; every new/rewritten piece needs internal links to other topovik articles; when substituting `IMAGE:posterN` placeholders, replace longest keys first (`poster10` before `poster1`) or naive replace yields broken URLs like `.jpg0`
+- Listing/card Strapi fetches must omit full article `content`; only article pages load the body; article markdown uses Pandoc `{#id}` heading anchors for TOC (parse into real `id`, not leave as text or sanitize to `user-content-…`)
+- Related channels: gvillage.by (countryside rental, soft-promoted from travel); social VK `vk.com/topovik` (also `vk.ru/topovik`, club `-92401106`) and X `@TopovikCom` for selective article syndication
+- VK posts via browser (no API token): always attach a cover — text-only looks broken; drafts live under `tmp/social-*/` with `covers/*.jpg`. Flow: `+ Создать` → `Пост` (JS click on `[role=button]` «Пост» if menu click fails) → attach image → paste hook+URL → `Далее` → `Опубликовать`. File attach: `DOM.setFileInputFiles` is blocked and https→http/CORS fetch fails; compress cover (~720px JPEG q60), base64-chunk into `window.__b` via CDP `$file:…` evaluates, then `DataTransfer` onto `input[type=file][accept*="image"]` + `change`/`input`/`drop`. Do not publish without a visible image preview
