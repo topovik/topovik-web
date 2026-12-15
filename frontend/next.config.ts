@@ -68,10 +68,46 @@ const nextConfig: NextConfig = {
     };
   },
   async redirects() {
+    // Keep in sync with CATEGORY_ROOT_SLUGS in src/lib/categories.ts
+    // (proxy.ts also redirects these at runtime).
+    const categorySlugs =
+      "avto|bussiness|games|cinema|music|travel|sport|humor|technologies|tresh|other|gifki|bez-rubriki";
+    const pageFrom2 = "[2-9]|[1-9]\\d+";
+
     return [
       { source: "/signin", destination: "/", permanent: true },
       { source: "/registration", destination: "/", permanent: true },
       { source: "/zabyli-parol", destination: "/", permanent: true },
+      {
+        source: `/:slug(${categorySlugs})`,
+        destination: "/category/:slug",
+        permanent: true,
+      },
+      {
+        source: `/:slug(${categorySlugs})/page/1`,
+        destination: "/category/:slug",
+        permanent: true,
+      },
+      {
+        source: `/:slug(${categorySlugs})/page/:page(${pageFrom2})`,
+        destination: "/category/:slug/page/:page",
+        permanent: true,
+      },
+      {
+        source: "/business",
+        destination: "/category/bussiness",
+        permanent: true,
+      },
+      {
+        source: "/business/page/1",
+        destination: "/category/bussiness",
+        permanent: true,
+      },
+      {
+        source: `/business/page/:page(${pageFrom2})`,
+        destination: "/category/bussiness/page/:page",
+        permanent: true,
+      },
       // New articles: drop SEO-year "2026" from slugs
       {
         source: "/technologies/15-luchshikh-besplatnykh-nejjrosetejj-v-2026-godu",

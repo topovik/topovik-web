@@ -22,6 +22,21 @@ const HIDDEN_SLUGS = new Set(["bez-rubriki"]);
 /** Kept out of the header on purpose; still linked from the footer. */
 const HEADER_EXCLUDED = new Set(["gifki"]);
 
+/**
+ * Bare `/{slug}` and `/{slug}/page/n` are legacy/mistaken category URLs.
+ * Canonical listing lives under `/category/{slug}` — see proxy redirects.
+ */
+export const CATEGORY_ROOT_SLUGS = new Set([
+  ...NAV_ORDER,
+  ...HEADER_EXCLUDED,
+  ...HIDDEN_SLUGS,
+]);
+
+/** Common misspellings → real category slug (WP kept `bussiness`). */
+export const CATEGORY_SLUG_ALIASES: Record<string, string> = {
+  business: "bussiness",
+};
+
 const HEADER_LIMIT = 9;
 
 export function headerCategories(categories: Category[]): Category[] {
