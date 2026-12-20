@@ -184,10 +184,18 @@ function registerFrontendRevalidation(strapi: Core.Strapi) {
           const documentId =
             (entry?.documentId as string | undefined) ||
             (context.params as { documentId?: string } | undefined)?.documentId;
-          entry = ((await loadArticleForRevalidate(strapi, documentId)) as Record<
+          const published = ((await loadArticleForRevalidate(strapi, documentId)) as Record<
             string,
             unknown
-          > | null) || entry;
+          > | null);
+          // Draft create/update: no published row yet — skip (publish/unpublish/delete still run).
+          if (
+            !published &&
+            (context.action === 'create' || context.action === 'update')
+          ) {
+            return;
+          }
+          entry = published || entry;
         }
 
         if (context.uid === 'api::comment.comment') {

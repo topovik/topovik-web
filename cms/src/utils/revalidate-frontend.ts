@@ -77,7 +77,8 @@ function unique(values: Array<string | undefined | null>) {
 
 export function shouldRevalidate(uid: string, action: string) {
   if (DRAFT_PUBLISH_UIDS.has(uid)) {
-    return ['publish', 'unpublish', 'delete'].includes(action);
+    // REST `POST ?status=published` is `create`, not `publish` — still bust the frontend cache.
+    return ['publish', 'unpublish', 'delete', 'create', 'update'].includes(action);
   }
   if (ALWAYS_WRITE_UIDS.has(uid)) {
     return ['create', 'update', 'delete'].includes(action);
